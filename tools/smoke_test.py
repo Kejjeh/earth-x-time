@@ -650,6 +650,28 @@ def run(url, headed, report):
         report.check("every subject chip counts the marks it accounts for",
                      chips == [], json.dumps(chips)[:240])
 
+        # ------------- isolating a field and leaving it is a round trip
+        # A double-click arrives as click, click, dblclick, and the first click
+        # is the hide toggle. Entering isolation puts every field back on, which
+        # hid that; leaving it did not, so the field you had been isolating came
+        # back switched off. Real clicks, because the sequence is the bug.
+        page.evaluate("""() => {
+          S.subjects = new Set(SUBJECTS); S.focus = null; S.selection = null;
+          setKt(KT_MAX); setWindow(0, T_MAX); changed(); renderNow();
+        }""")
+        sub_state = "({ focus: S.focus, off: SUBJECTS.filter(s => !S.subjects.has(s)) })"
+        page.dblclick('#subjects .sub[data-sub="geology"]')
+        iso_in = page.evaluate(sub_state)
+        # A neighbour hidden while isolated was hidden on purpose, and stays so.
+        page.click('#subjects .sub[data-sub="chemistry"]')
+        page.dblclick('#subjects .sub[data-sub="geology"]')
+        iso_out = page.evaluate(sub_state)
+        report.check("double-clicking out of an isolated field leaves that field on",
+                     iso_in == {"focus": "geology", "off": []}
+                     and iso_out == {"focus": None, "off": ["chemistry"]},
+                     f"in {json.dumps(iso_in)} out {json.dumps(iso_out)}")
+        page.evaluate("() => { S.subjects = new Set(SUBJECTS); changed(); renderNow(); }")
+
         # ---------------- 17. Replay sweeps the rail the page actually has
         # The span was measured from a literal 1650 rather than KT_MIN, so with
         # the floor anywhere above that the opening seconds produced values

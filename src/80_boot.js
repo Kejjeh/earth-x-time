@@ -445,6 +445,11 @@ document.getElementById('subjects').addEventListener('dblclick', e => {
   const s = b.dataset.sub;
   S.focus = S.focus === s ? null : s;
   if (S.focus) S.subjects = new Set(SUBJECTS);
+  /* The first click of the pair has already been through the handler above as a
+     hide. Entering isolation resets the set and so hides that; leaving it has to
+     undo it, or the field just isolated comes back switched off. Only that one:
+     a neighbour hidden while isolated was hidden on purpose. */
+  else S.subjects.add(s);
   changed();
 });
 
