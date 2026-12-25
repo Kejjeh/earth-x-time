@@ -2,14 +2,14 @@
 
 ## What this is
 
-Earth × Time is a single-file web page: a spatiotemporal knowledge graph with two clocks at right angles. **Earth-time** (4.54 Ga to now, log axis, real ICS ribbon) runs along the bottom. **Knowledge-time** (1650 to 2026, when we came to believe it) runs up the right edge and rewires the causal graph as it moves. The graph has 275 claims about 57 referents, wired by 52 edges. Vanilla JS and canvas 2D, no framework, no runtime network. Sibling of Human × Time. **Current state: working.** The build, the 141-check smoke test and every offline gate pass, and all 33 GitHub issues are closed. `README.md` explains every rule and its history, and "Known gaps" says what is and is not checked about sources. Read it before you change behaviour.
+Earth × Time is a single-file web page: a spatiotemporal knowledge graph with two clocks at right angles. **Earth-time** (4.54 Ga to now, log axis, real ICS ribbon) runs along the bottom. **Knowledge-time** (1650 to 2026, when we came to believe it) runs up the right edge and rewires the causal graph as it moves. The graph has 275 claims about 57 referents, wired by 52 edges. Vanilla JS and canvas 2D, no framework, no runtime network. Sibling of Human × Time. **Current state: working.** The build, the 142-check smoke test and every offline gate pass, and all 33 GitHub issues are closed. `README.md` explains every rule and its history, and "Known gaps" says what is and is not checked about sources. Read it before you change behaviour.
 
 ## Commands (all verified from repo root)
 
 ```bash
 python tools/build.py                      # ~65s. Builds, then smoke-tests. Expect: "claims 275  referents 57  edges 52",
                                            #   "sources: 82 DOIs, 82 resolve ..., 37 claims content-checked",
-                                           #   "141/141 checks passed", exit 0, and no git diff
+                                           #   "142/142 checks passed", exit 0, and no git diff
 python tools/validate_graph.py             # Expect: WARNINGS (0), ERRORS (0), exit 0. Rewrites src/graph.json in its compact form (no diff when clean)
 python tools/check_sources.py --offline    # Expect: "regressions: all passed" and 82 / 82 / 37 / 179, "would lift under --write 0"
 python tools/test_check_sources.py         # Expect: 18 "ok" lines, "regressions: all passed"
@@ -19,7 +19,7 @@ python -m http.server 8731                 # the "earth-x-time" config in .claud
 
 - CI (`.github/workflows/tests.yml`) runs the five offline commands above, with Playwright, on every push to `main` and every PR, and fails on any diff after the build.
 - `build.py` writes `earth-x-time.html`, `artifact.html` (body-only) and `index.html` (Pages). It does **not** run `validate_graph.py`; run that first when the graph changed. `--no-smoke` skips the browser gate (never as the final check).
-- The smoke test needs `playwright` with Chromium (installed here). Without it `build.py` prints "skipping smoke test" and still exits 0, so check that the `141/141` line appears.
+- The smoke test needs `playwright` with Chromium (installed here). Without it `build.py` prints "skipping smoke test" and still exits 0, so check that the `142/142` line appears.
 - Set `PYTHONUTF8=1` on Windows.
 - **Network, not run during verification** (free APIs, but they rewrite committed data): `tools/ingest.py "<name>" ...` (Wikidata + Crossref, merges into `src/ingested.json`), `tools/check_sources.py` without `--offline` (Crossref), `tools/fetch_coast.py`, `fetch_ics.py`, `fetch_fonts.py`, `fetch_texture.py` (each rewrites one `assets/` file).
 - `tools/apply_patch.py <patch.json>` and `tools/stage4_merge.py <output.json>` are dry runs; only `--write` touches `src/graph.json`.
@@ -89,7 +89,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root (neither exists y
 
 1. If the graph changed: `python tools/validate_graph.py` → `ERRORS (0)`, exit 0.
 2. `python tools/check_sources.py --offline` → `regressions: all passed`.
-3. `python tools/build.py` → `141/141 checks passed`, exit 0. If you added smoke checks, the count goes up; update this file and the README.
+3. `python tools/build.py` → `142/142 checks passed`, exit 0. If you added smoke checks, the count goes up; update this file and the README.
 4. `git diff --stat` → only files you meant to change. A docs-only change must leave `src/`, `assets/` and the three HTML files untouched.
 
 ## Model routing
