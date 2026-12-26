@@ -1050,16 +1050,35 @@ def run_mobile(url, headed, report):
           const r = document.getElementById('globe').getBoundingClientRect();
           return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
         }""")
-        lam0 = page.evaluate("S.rot.lam")
-        mtouch("touchStart", [(gspot["cx"] - 90, gspot["cy"])])
+        # A thumb never travels dead level, so neither does this: 15px across and
+        # 4px down per move. The drag ignored the 4px and the inertia after the
+        # lift did not, so the globe tilted once nobody was touching it. The wait
+        # covers the coast, not just the drag. The page notes its own longitude at
+        # the lift, because reading it from here first would miss the last move.
+        # Its clock stands still from here until the lift has been handled: a drag
+        # sample older than 90ms does not count towards a flick, and on a slow
+        # machine this script alone can put that long between two events.
+        lam0, phi0 = page.evaluate("""() => {
+          window.__lamUp = null;
+          addEventListener('pointerup', () => { window.__lamUp = S.rot.lam; },
+                           { capture: true, once: true });
+          const t = performance.now();
+          performance.now = () => t;
+          addEventListener('pointerup', () => { delete performance.now; }, { once: true });
+          return [S.rot.lam, S.rot.phi];
+        }""")
+        mtouch("touchStart", [(gspot["cx"] - 90, gspot["cy"] - 24)])
         for i in range(1, 13):
-            mtouch("touchMove", [(gspot["cx"] - 90 + 15 * i, gspot["cy"])])
+            mtouch("touchMove", [(gspot["cx"] - 90 + 15 * i, gspot["cy"] - 24 + 4 * i)])
             page.wait_for_timeout(8)
         mtouch("touchEnd", [])
-        page.wait_for_timeout(350)
-        report.check("a horizontal drag still rotates the globe on touch",
-                     abs(page.evaluate("S.rot.lam") - lam0) > 5 and page.evaluate("scrollY") == 0,
-                     f"lam {lam0} -> {page.evaluate('S.rot.lam'):.1f}")
+        page.wait_for_timeout(700)
+        lam_up, lam1, phi1 = page.evaluate("[window.__lamUp, S.rot.lam, S.rot.phi]")
+        report.check("a sideways drag rotates the globe on touch, coasts, and never tilts it",
+                     lam_up is not None and abs(lam_up - lam0) > 5
+                     and abs(lam1 - lam_up) > 20 and phi1 == phi0
+                     and page.evaluate("scrollY") == 0,
+                     f"lam {lam0} -> {lam_up} -> {lam1:.1f}   phi {phi0} -> {phi1:.1f}")
 
         page.evaluate("scrollTo(0, 0); setKt(KT_MAX); renderNow();")
         page.wait_for_timeout(200)

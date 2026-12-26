@@ -123,11 +123,14 @@ gcv.addEventListener('pointermove', e => {
        swipe up scrolls. touch-action:pan-y is not enough on its own: the moves
        delivered before the browser commits to scrolling still tilted the globe,
        12 degrees to 2 in a single swipe. Two fingers rotate in both axes; the
-       pinch handler moves lam and phi together from the midpoint. */
-    if (e.pointerType !== 'touch') {
-      S.rot.phi = Math.max(-89, Math.min(89, S.rot.phi + dy * k));
-    }
-    gVel.push({ dx, dy, t: performance.now() });
+       pinch handler moves lam and phi together from the midpoint.
+
+       The velocity takes the same value as the drag. It used to record the raw
+       dy, so the inertia after the lift tilted the globe the drag had refused
+       to: a slightly diagonal flick went from 12 degrees to 44 untouched. */
+    const tilt = e.pointerType === 'touch' ? 0 : dy;
+    S.rot.phi = Math.max(-89, Math.min(89, S.rot.phi + tilt * k));
+    gVel.push({ dx, dy: tilt, t: performance.now() });
     if (gVel.length > 5) gVel.shift();
     gDrag = { x: e.clientX, y: e.clientY, t: performance.now() };
     needGlobe = true;
