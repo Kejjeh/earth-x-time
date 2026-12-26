@@ -28,8 +28,7 @@ sys.path.insert(0, HERE)
 # dataset. KT_MAX is how recent a paper the rail can reach.
 from knowledge_time import KT_MIN, KT_MAX  # noqa: E402
 
-MAILTO = "joshp1001@gmail.com"    # Crossref/OpenAlex polite pool
-UA = {"User-Agent": f"EarthXTime-ingest/0.1 (https://github.com/kejjeh; mailto:{MAILTO})"}
+UA = {"User-Agent": "EarthXTime-ingest/0.1 (https://github.com/kejjeh)"}
 
 WD_ENTITY = "https://www.wikidata.org/wiki/Special:EntityData/{}.json"
 WD_SEARCH = ("https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json"
