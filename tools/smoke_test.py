@@ -1053,20 +1053,27 @@ def run_mobile(url, headed, report):
         # A thumb never travels dead level, so neither does this: 15px across and
         # 4px down per move. The drag ignored the 4px and the inertia after the
         # lift did not, so the globe tilted once nobody was touching it. The wait
-        # covers the coast, not just the drag.
-        lam0, phi0 = page.evaluate("[S.rot.lam, S.rot.phi]")
+        # covers the coast, not just the drag. The page notes its own longitude at
+        # the lift: reading it from here first would miss the last move, and delay
+        # the lift long enough on a slow machine to lose the flick.
+        lam0, phi0 = page.evaluate("""() => {
+          window.__lamUp = null;
+          addEventListener('pointerup', () => { window.__lamUp = S.rot.lam; },
+                           { capture: true, once: true });
+          return [S.rot.lam, S.rot.phi];
+        }""")
         mtouch("touchStart", [(gspot["cx"] - 90, gspot["cy"] - 24)])
         for i in range(1, 13):
             mtouch("touchMove", [(gspot["cx"] - 90 + 15 * i, gspot["cy"] - 24 + 4 * i)])
             page.wait_for_timeout(8)
-        lam_up = page.evaluate("S.rot.lam")
         mtouch("touchEnd", [])
         page.wait_for_timeout(700)
-        lam1, phi1 = page.evaluate("[S.rot.lam, S.rot.phi]")
+        lam_up, lam1, phi1 = page.evaluate("[window.__lamUp, S.rot.lam, S.rot.phi]")
         report.check("a sideways drag rotates the globe on touch, coasts, and never tilts it",
-                     abs(lam_up - lam0) > 5 and abs(lam1 - lam_up) > 1 and phi1 == phi0
+                     lam_up is not None and abs(lam_up - lam0) > 5
+                     and abs(lam1 - lam_up) > 20 and phi1 == phi0
                      and page.evaluate("scrollY") == 0,
-                     f"lam {lam0} -> {lam_up:.1f} -> {lam1:.1f}   phi {phi0} -> {phi1:.1f}")
+                     f"lam {lam0} -> {lam_up} -> {lam1:.1f}   phi {phi0} -> {phi1:.1f}")
 
         page.evaluate("scrollTo(0, 0); setKt(KT_MAX); renderNow();")
         page.wait_for_timeout(200)
